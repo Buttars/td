@@ -25,6 +25,12 @@ func parseAndValidateQuery(queryStr string) error {
 	return QueryValidator(queryStr)
 }
 
+// ValidateBoardQuery checks a board query with the same validation board
+// creation applies.
+func ValidateBoardQuery(queryStr string) error {
+	return parseAndValidateQuery(queryStr)
+}
+
 // CreateBoard creates a new board with a TDQ query WITHOUT logging to action_log.
 // For local mutations, use CreateBoardLogged instead.
 // This unlogged variant exists for sync receiver applying remote events.

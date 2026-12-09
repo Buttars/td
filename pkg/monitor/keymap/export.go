@@ -82,6 +82,8 @@ var commandMetadata = map[Command]struct {
 	CmdOpenStats:         {"Stats", "Open statistics", 3},
 	CmdRefresh:           {"Refresh", "Refresh data", 2},
 	CmdCopyIDToClipboard: {"CopyID", "Copy issue ID", 3},
+	CmdReviewExternal:    {"Review", "Run TD_REVIEW_COMMAND", 3},
+	CmdGoExternal:        {"Go", "Run TD_GO_COMMAND", 3},
 
 	// Navigation - usually palette only (P4)
 	CmdNextPanel:          {"Next", "Next panel", 4},

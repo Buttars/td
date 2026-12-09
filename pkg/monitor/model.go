@@ -628,6 +628,10 @@ type RestoreFilterMsg struct {
 
 // Update implements tea.Model
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	// Before the form/board routing below: a hook can finish in any mode.
+	if hookMsg, ok := msg.(HookFinishedMsg); ok {
+		return m.handleHookFinished(hookMsg)
+	}
 	if _, ok := msg.(startMonitorSyncMsg); ok {
 		return m, m.syncWaitCmd()
 	}

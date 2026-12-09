@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/marcus/td/internal/db"
 	"github.com/marcus/td/internal/features"
+	"github.com/marcus/td/internal/hooks"
 	"github.com/marcus/td/internal/models"
 	"github.com/marcus/td/internal/reviewpolicy"
 	"github.com/marcus/td/internal/workflow"
@@ -899,6 +900,16 @@ func (m Model) sendToWorktree() (tea.Model, tea.Cmd) {
 		title = issue.Title
 	}
 
+	if hook := runHook(hooks.SendEnv, issueID); hook != nil {
+		return m, hook
+	}
+	// Standalone, nothing would receive the message, and the key would do
+	// nothing without saying why.
+	if !m.Embedded {
+		m.StatusMessage = "Set " + hooks.SendEnv + " to start an agent on an issue"
+		m.StatusIsError = true
+		return m, tea.Tick(2*time.Second, func(t time.Time) tea.Msg { return ClearStatusMsg{} })
+	}
 	return m, func() tea.Msg {
 		return SendTaskToWorktreeMsg{TaskID: issueID, TaskTitle: title}
 	}

@@ -1499,6 +1499,12 @@ func (m Model) executeCommand(cmd keymap.Command) (tea.Model, tea.Cmd) {
 	case keymap.CmdSendToWorktree:
 		return m.sendToWorktree()
 
+	case keymap.CmdReviewExternal:
+		return m.reviewExternal()
+
+	case keymap.CmdGoExternal:
+		return m.goExternal()
+
 	// Form commands
 	case keymap.CmdNewIssue:
 		return m.openNewIssueForm()

@@ -68,6 +68,7 @@ var mutatingCommands = map[string]bool{
 	// These parents also have subcommands that only read, so only the ones that
 	// write are listed. `comments` itself only lists (`td comments <id>`).
 	"board create":     true,
+	"board defaults":   true,
 	"board delete":     true,
 	"board edit":       true,
 	"board move":       true,

@@ -331,6 +331,13 @@ func (m Model) confirmClose() (tea.Model, tea.Cmd) {
 
 // executeCloseWithReason performs the actual close after confirmation
 func (m Model) executeCloseWithReason() (tea.Model, tea.Cmd) {
+	issueID := m.CloseConfirmIssueID
+	wasClosed := m.issueClosed(issueID)
+	model, cmd := m.closeWithReason()
+	return m.withCloseHook(issueID, wasClosed, model, cmd)
+}
+
+func (m Model) closeWithReason() (tea.Model, tea.Cmd) {
 	if m.CloseConfirmIssueID == "" {
 		m.closeCloseConfirmModal()
 		return m, nil
@@ -448,6 +455,13 @@ func (m Model) executeCloseWithReason() (tea.Model, tea.Cmd) {
 // reviewer_session / reviewed_at fields are preserved and closed_by_session is
 // stamped to the caller.
 func (m Model) approveIssue() (tea.Model, tea.Cmd) {
+	issueID := m.taskActionIssueID()
+	wasClosed := m.issueClosed(issueID)
+	model, cmd := m.approveSelectedIssue()
+	return m.withCloseHook(issueID, wasClosed, model, cmd)
+}
+
+func (m Model) approveSelectedIssue() (tea.Model, tea.Cmd) {
 	issue := m.selectedTaskIssue()
 	if issue == nil {
 		return m, nil
@@ -1019,6 +1033,13 @@ func (m Model) executeRecordReview() (tea.Model, tea.Cmd) {
 // explicit, reason-bearing self-review acknowledgement, then closes using the
 // policy decision's audit fields.
 func (m Model) executeSelfReviewApprove() (tea.Model, tea.Cmd) {
+	issueID := m.SelfReviewConfirmIssueID
+	wasClosed := m.issueClosed(issueID)
+	model, cmd := m.selfReviewApprove()
+	return m.withCloseHook(issueID, wasClosed, model, cmd)
+}
+
+func (m Model) selfReviewApprove() (tea.Model, tea.Cmd) {
 	issueID := m.SelfReviewConfirmIssueID
 	// Read through the modal, not m.SelfReviewConfirmInput — see
 	// modal.Modal.InputValue for why the model's own field is always empty

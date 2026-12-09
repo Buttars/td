@@ -6,6 +6,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/marcus/td/internal/hooks"
+	"github.com/marcus/td/internal/models"
 )
 
 // HookFinishedMsg reports that an external hook command returned control.
@@ -64,4 +65,28 @@ func (m Model) handleHookFinished(msg HookFinishedMsg) (tea.Model, tea.Cmd) {
 		return m, tea.Batch(m.fetchData(), tea.Tick(3*time.Second, func(t time.Time) tea.Msg { return ClearStatusMsg{} }))
 	}
 	return m, m.fetchData()
+}
+
+// withCloseHook runs TD_CLOSE_HOOK after cmd when the action closed issueID.
+func (m Model) withCloseHook(issueID string, wasClosed bool, model tea.Model, cmd tea.Cmd) (tea.Model, tea.Cmd) {
+	if wasClosed || issueID == "" {
+		return model, cmd
+	}
+	issue, err := m.DB.GetIssue(issueID)
+	if err != nil || issue == nil || issue.Status != models.StatusClosed {
+		return model, cmd
+	}
+	hook := runHook(hooks.CloseEnv, issueID)
+	if hook == nil {
+		return model, cmd
+	}
+	return model, tea.Sequence(cmd, hook)
+}
+
+func (m Model) issueClosed(issueID string) bool {
+	if issueID == "" {
+		return false
+	}
+	issue, err := m.DB.GetIssue(issueID)
+	return err == nil && issue != nil && issue.Status == models.StatusClosed
 }

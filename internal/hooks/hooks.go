@@ -14,6 +14,8 @@ const (
 	ReviewEnv = "TD_REVIEW_COMMAND"
 	// GoEnv names the command the monitor's go key runs.
 	GoEnv = "TD_GO_COMMAND"
+	// CloseEnv names the command run after an issue is closed.
+	CloseEnv = "TD_CLOSE_HOOK"
 	// SendEnv names the command the monitor's send-to-worktree key runs.
 	SendEnv = "TD_SEND_COMMAND"
 )

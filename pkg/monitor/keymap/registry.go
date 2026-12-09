@@ -143,6 +143,12 @@ const (
 	// External integration commands
 	CmdSendToWorktree Command = "send-to-worktree"
 
+	// External review command (TD_REVIEW_COMMAND)
+	CmdReviewExternal Command = "review-external"
+
+	// External go command (TD_GO_COMMAND)
+	CmdGoExternal Command = "go-external"
+
 	// Board editor commands
 	CmdEditBoard         Command = "edit-board"
 	CmdNewBoard          Command = "new-board"

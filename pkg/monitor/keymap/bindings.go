@@ -59,6 +59,8 @@ func DefaultBindings() []Binding {
 		{Key: "y", Command: CmdCopyToClipboard, Context: ContextMain, Description: "Copy issue as markdown"},
 		{Key: "Y", Command: CmdCopyIDToClipboard, Context: ContextMain, Description: "Copy issue ID"},
 		{Key: "W", Command: CmdSendToWorktree, Context: ContextMain, Description: "Send to worktree"},
+		{Key: "d", Command: CmdReviewExternal, Context: ContextMain, Description: "Review with TD_REVIEW_COMMAND"},
+		{Key: "o", Command: CmdGoExternal, Context: ContextMain, Description: "Go to agent with TD_GO_COMMAND"},
 
 		// ============================================================
 		// MODAL BINDINGS (Issue Details)
@@ -108,6 +110,8 @@ func DefaultBindings() []Binding {
 		{Key: "C", Command: CmdCloseIssue, Context: ContextModal, Description: "Close issue"},
 		{Key: "O", Command: CmdReopenIssue, Context: ContextModal, Description: "Reopen issue"},
 		{Key: "W", Command: CmdSendToWorktree, Context: ContextModal, Description: "Send to worktree"},
+		{Key: "d", Command: CmdReviewExternal, Context: ContextModal, Description: "Review with TD_REVIEW_COMMAND"},
+		{Key: "o", Command: CmdGoExternal, Context: ContextModal, Description: "Go to agent with TD_GO_COMMAND"},
 
 		// ============================================================
 		// STATS MODAL BINDINGS
@@ -376,6 +380,8 @@ func DefaultBindings() []Binding {
 		{Key: "S", Command: CmdCycleSortMode, Context: ContextBoard, Description: "Cycle sort mode"},
 		{Key: "T", Command: CmdCycleTypeFilter, Context: ContextBoard, Description: "Cycle type filter"},
 		{Key: "W", Command: CmdSendToWorktree, Context: ContextBoard, Description: "Send to worktree"},
+		{Key: "d", Command: CmdReviewExternal, Context: ContextBoard, Description: "Review with TD_REVIEW_COMMAND"},
+		{Key: "o", Command: CmdGoExternal, Context: ContextBoard, Description: "Go to agent with TD_GO_COMMAND"},
 
 		// Additional navigation (same as ContextMain)
 		{Key: "ctrl+f", Command: CmdFullPageDown, Context: ContextBoard, Description: "Full page down"},

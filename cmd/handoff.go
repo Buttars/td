@@ -28,6 +28,13 @@ Accepts YAML-like format via stdin:
     - Decision made
   uncertain:
     - Question/uncertainty
+  verified:
+    - go test ./cmd → ok
+  unverified:
+    - nix build (slow, not named in acceptance)
+
+td review refuses an issue whose latest handoff has no verified or
+unverified record.
 
 Or use flags with values, stdin (-), or file (@path):
   --done "item"          Single item
@@ -122,6 +129,8 @@ Or use flags with values, stdin (-), or file (@path):
 		handoff.Remaining, stdinUsed = input.ExpandFlagValues(remaining, stdinUsed)
 		handoff.Decisions, stdinUsed = input.ExpandFlagValues(decisions, stdinUsed)
 		handoff.Uncertain, stdinUsed = input.ExpandFlagValues(uncertain, stdinUsed)
+		explicitInput = explicitInput || verificationFlagsSet(cmd)
+		stdinUsed = addVerificationFromFlags(cmd, handoff, stdinUsed)
 
 		// Handle --note/-n or --message/-m flag for simple handoffs
 		note, _ := cmd.Flags().GetString("note")
@@ -311,6 +320,10 @@ func parseHandoffInput(handoff *models.Handoff) {
 				handoff.Decisions = append(handoff.Decisions, item)
 			case "uncertain":
 				handoff.Uncertain = append(handoff.Uncertain, item)
+			case "verified":
+				handoff.Done = append(handoff.Done, verifiedPrefix+item)
+			case "unverified":
+				handoff.Uncertain = append(handoff.Uncertain, unverifiedPrefix+item)
 			}
 		}
 	}
@@ -326,4 +339,5 @@ func init() {
 	handoffCmd.Flags().StringArray("uncertain", nil, "Uncertainty (repeatable)")
 	handoffCmd.Flags().StringP("note", "n", "", "Simple note for handoff (alternative to structured flags)")
 	handoffCmd.Flags().StringP("message", "m", "", "Simple message for handoff (alias for --note)")
+	registerVerificationFlags(handoffCmd)
 }

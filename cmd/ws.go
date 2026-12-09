@@ -490,6 +490,9 @@ Flags support values, stdin (-), or file (@path):
 			}
 		}
 
+		// After the log auto-populate, which only runs when nothing else was given.
+		addVerificationFromFlags(cmd, handoff, stdinUsed)
+
 		scrubAgentItems(cmd, handoff.Done)
 		scrubAgentItems(cmd, handoff.Remaining)
 		scrubAgentItems(cmd, handoff.Decisions)
@@ -552,6 +555,10 @@ Flags support values, stdin (-), or file (@path):
 			for _, issueID := range issueIDs {
 				issue, _ := database.GetIssue(issueID)
 				if issue != nil && issue.Status == models.StatusInProgress {
+					if gateErr := checkVerificationGate(database, issueID); gateErr != nil {
+						output.Error("%v", gateErr)
+						continue
+					}
 					result := submitIssueForReview(database, issue, sess, baseDir, "Submitted for review via ws handoff --review")
 					if !result.Success {
 						output.Warning("%s", result.Message)
@@ -952,6 +959,7 @@ func init() {
 	wsHandoffCmd.Flags().StringArray("uncertain", nil, "Uncertainty (repeatable)")
 	wsHandoffCmd.Flags().Bool("continue", false, "Keep session open after handoff")
 	wsHandoffCmd.Flags().Bool("review", false, "Submit all tagged issues for review")
+	registerVerificationFlags(wsHandoffCmd)
 
 	wsShowCmd.Flags().Bool("full", false, "Show complete session log")
 }

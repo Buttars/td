@@ -126,8 +126,9 @@ const (
 	CmdFormOpenEditor   Command = "form-open-editor"
 
 	// Issue actions
-	CmdCloseIssue  Command = "close-issue"
-	CmdReopenIssue Command = "reopen-issue"
+	CmdCloseIssue   Command = "close-issue"
+	CmdReopenIssue  Command = "reopen-issue"
+	CmdChangeStatus Command = "change-status"
 
 	// Filters
 	CmdCycleTypeFilter Command = "cycle-type-filter"

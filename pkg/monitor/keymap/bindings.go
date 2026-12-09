@@ -54,6 +54,7 @@ func DefaultBindings() []Binding {
 		{Key: "x", Command: CmdDelete, Context: ContextMain, Description: "Delete issue"},
 		{Key: "C", Command: CmdCloseIssue, Context: ContextMain, Description: "Close issue"},
 		{Key: "O", Command: CmdReopenIssue, Context: ContextMain, Description: "Reopen issue"},
+		{Key: "m", Command: CmdChangeStatus, Context: ContextMain, Description: "Change status or hold"},
 		{Key: "n", Command: CmdNewIssue, Context: ContextMain, Description: "New issue"},
 		{Key: "e", Command: CmdEditIssue, Context: ContextMain, Description: "Edit issue"},
 		{Key: "y", Command: CmdCopyToClipboard, Context: ContextMain, Description: "Copy issue as markdown"},
@@ -107,6 +108,7 @@ func DefaultBindings() []Binding {
 		{Key: "x", Command: CmdDelete, Context: ContextModal, Description: "Delete issue"},
 		{Key: "C", Command: CmdCloseIssue, Context: ContextModal, Description: "Close issue"},
 		{Key: "O", Command: CmdReopenIssue, Context: ContextModal, Description: "Reopen issue"},
+		{Key: "m", Command: CmdChangeStatus, Context: ContextModal, Description: "Change status or hold"},
 		{Key: "W", Command: CmdSendToWorktree, Context: ContextModal, Description: "Send to worktree"},
 
 		// ============================================================
@@ -203,6 +205,7 @@ func DefaultBindings() []Binding {
 		{Key: "l", Command: CmdNavigateNext, Context: ContextEpicTasks, Description: "Next task"},
 		{Key: "right", Command: CmdNavigateNext, Context: ContextEpicTasks, Description: "Next task"},
 		{Key: "O", Command: CmdReopenIssue, Context: ContextEpicTasks, Description: "Reopen task"},
+		{Key: "m", Command: CmdChangeStatus, Context: ContextEpicTasks, Description: "Change status or hold"},
 		{Key: "R", Command: CmdMarkForReview, Context: ContextEpicTasks, Description: "Submit task for review"},
 		{Key: "C", Command: CmdCloseIssue, Context: ContextEpicTasks, Description: "Close task"},
 		{Key: "W", Command: CmdSendToWorktree, Context: ContextEpicTasks, Description: "Send to worktree"},
@@ -364,6 +367,7 @@ func DefaultBindings() []Binding {
 		// Issue actions (same as ContextMain)
 		{Key: "C", Command: CmdCloseIssue, Context: ContextBoard, Description: "Close issue"},
 		{Key: "O", Command: CmdReopenIssue, Context: ContextBoard, Description: "Reopen issue"},
+		{Key: "m", Command: CmdChangeStatus, Context: ContextBoard, Description: "Change status or hold"},
 		{Key: "n", Command: CmdNewIssue, Context: ContextBoard, Description: "New issue"},
 		{Key: "e", Command: CmdEditIssue, Context: ContextBoard, Description: "Edit issue"},
 		{Key: "x", Command: CmdDelete, Context: ContextBoard, Description: "Delete issue"},

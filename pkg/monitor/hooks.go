@@ -9,6 +9,7 @@ import (
 	"time"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/marcus/td/internal/db"
 	"github.com/marcus/td/internal/hooks"
 	"github.com/marcus/td/internal/models"
 )
@@ -124,26 +125,54 @@ func (m Model) handleHookFinished(msg HookFinishedMsg) (tea.Model, tea.Cmd) {
 	return m, m.fetchData()
 }
 
-// withCloseHook runs TD_CLOSE_HOOK after cmd when the action closed issueID.
-func (m Model) withCloseHook(issueID string, wasClosed bool, model tea.Model, cmd tea.Cmd) (tea.Model, tea.Cmd) {
-	if wasClosed || issueID == "" {
-		return model, cmd
+// openIssueIDs lists the issues not yet closed, taken before an action so
+// withCloseHook can find every issue it closed: approving or closing a parent
+// also closes its descendants, and closing the last child can close its parent.
+// Nil when TD_CLOSE_HOOK is unset.
+func (m Model) openIssueIDs() []string {
+	if m.DB == nil || hooks.Command(hooks.CloseEnv, "") == nil {
+		return nil
 	}
-	issue, err := m.DB.GetIssue(issueID)
-	if err != nil || issue == nil || issue.Status != models.StatusClosed {
-		return model, cmd
+	issues, err := m.DB.ListIssues(db.ListIssuesOptions{Status: []models.Status{
+		models.StatusOpen, models.StatusInProgress, models.StatusBlocked, models.StatusInReview,
+	}})
+	if err != nil {
+		return nil
 	}
-	hook := runHook(hooks.CloseEnv, issueID)
-	if hook == nil {
-		return model, cmd
+	ids := make([]string, len(issues))
+	for i, issue := range issues {
+		ids[i] = issue.ID
 	}
-	return model, tea.Sequence(cmd, hook)
+	return ids
 }
 
-func (m Model) issueClosed(issueID string) bool {
-	if issueID == "" {
-		return false
+// closedSince lists the issues among open that are now closed.
+func (m Model) closedSince(open []string) []string {
+	if len(open) == 0 {
+		return nil
 	}
-	issue, err := m.DB.GetIssue(issueID)
-	return err == nil && issue != nil && issue.Status == models.StatusClosed
+	issues, err := m.DB.ListIssues(db.ListIssuesOptions{IDs: open, Status: []models.Status{models.StatusClosed}})
+	if err != nil {
+		return nil
+	}
+	ids := make([]string, len(issues))
+	for i, issue := range issues {
+		ids[i] = issue.ID
+	}
+	return ids
+}
+
+// withCloseHook runs TD_CLOSE_HOOK after cmd, once for each issue in open
+// that the action closed.
+func (m Model) withCloseHook(open []string, model tea.Model, cmd tea.Cmd) (tea.Model, tea.Cmd) {
+	cmds := []tea.Cmd{cmd}
+	for _, id := range m.closedSince(open) {
+		if hook := runHook(hooks.CloseEnv, id); hook != nil {
+			cmds = append(cmds, hook)
+		}
+	}
+	if len(cmds) == 1 {
+		return model, cmd
+	}
+	return model, tea.Sequence(cmds...)
 }

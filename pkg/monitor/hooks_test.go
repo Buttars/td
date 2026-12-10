@@ -2,10 +2,12 @@ package monitor
 
 import (
 	"errors"
+	"sort"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/marcus/td/internal/db"
 	"github.com/marcus/td/internal/models"
 	"github.com/marcus/td/pkg/monitor/keymap"
 )
@@ -104,5 +106,54 @@ func TestSendKeyRunsHookWhenSet(t *testing.T) {
 	}
 	if _, ok := cmd().(SendTaskToWorktreeMsg); ok {
 		t.Fatal("set: still emitted SendTaskToWorktreeMsg instead of running the hook")
+	}
+}
+
+func TestCloseHookCoversCascadedChildren(t *testing.T) {
+	t.Setenv("TD_CLOSE_HOOK", "true")
+	baseDir := t.TempDir()
+	database, err := db.Initialize(baseDir)
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer func() { _ = database.Close() }()
+
+	epic := &models.Issue{Title: "epic", Type: models.TypeEpic, Status: models.StatusInReview, ImplementerSession: "ses-impl"}
+	if err := database.CreateIssue(epic); err != nil {
+		t.Fatalf("create epic: %v", err)
+	}
+	child := &models.Issue{Title: "child", Type: models.TypeTask, Status: models.StatusInReview, ImplementerSession: "ses-impl", ParentID: epic.ID}
+	if err := database.CreateIssue(child); err != nil {
+		t.Fatalf("create child: %v", err)
+	}
+	other := &models.Issue{Title: "unrelated", Type: models.TypeTask, Status: models.StatusOpen}
+	if err := database.CreateIssue(other); err != nil {
+		t.Fatalf("create other: %v", err)
+	}
+
+	m := newSelfReviewTestModel(database, baseDir, "ses-reviewer", epic.ID)
+	open := m.openIssueIDs()
+	m.approveSelectedIssue()
+	got := m.closedSince(open)
+	sort.Strings(got)
+	want := []string{epic.ID, child.ID}
+	sort.Strings(want)
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("closed = %v, want %v (epic and its cascaded child)", got, want)
+	}
+}
+
+func TestCloseHookSkipsListingWhenUnset(t *testing.T) {
+	t.Setenv("TD_CLOSE_HOOK", "")
+	database, err := db.Initialize(t.TempDir())
+	if err != nil {
+		t.Fatalf("open db: %v", err)
+	}
+	defer func() { _ = database.Close() }()
+	if err := database.CreateIssue(&models.Issue{Title: "x", Type: models.TypeTask, Status: models.StatusOpen}); err != nil {
+		t.Fatal(err)
+	}
+	if ids := (Model{DB: database}).openIssueIDs(); ids != nil {
+		t.Fatalf("openIssueIDs = %v with TD_CLOSE_HOOK unset, want nil", ids)
 	}
 }

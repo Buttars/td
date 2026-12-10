@@ -239,8 +239,8 @@ var reviewCmd = &cobra.Command{
 	Use:     "review [issue-id...]",
 	Aliases: []string{"submit", "finish"},
 	Short:   "Submit one or more issues for review",
-	Long: `Submits the issue(s) for review. If no handoff exists, a minimal one is
-auto-created (consider using 'td handoff' for better documentation).
+	Long: `Submits the issue(s) for review. Refuses any issue, --minor included,
+whose latest handoff has no --verified or --unverified record (see 'td handoff').
 
 The submitting session is recorded as 'review_requested_by_session' on the
 issue. Under review_policy_mode=delegated and the default trusted mode, an
@@ -275,6 +275,7 @@ Supports bulk operations:
 
 		reviewed := 0
 		skipped := 0
+		refused := 0
 		for _, issueID := range args {
 			issue, err := database.GetIssue(issueID)
 			if err != nil {
@@ -283,6 +284,18 @@ Supports bulk operations:
 				} else {
 					output.Warning("issue not found: %s", issueID)
 				}
+				skipped++
+				continue
+			}
+
+			// Applies to --minor too, so it runs before the minor shortcut.
+			if gateErr := checkVerificationGate(database, issueID); gateErr != nil {
+				if jsonOutput {
+					output.JSONError(output.ErrCodeHandoffRequired, gateErr.Error())
+				} else {
+					output.Error("%v", gateErr)
+				}
+				refused++
 				skipped++
 				continue
 			}
@@ -392,6 +405,10 @@ Supports bulk operations:
 
 		if len(args) > 1 && !jsonOutput {
 			fmt.Printf("\nReviewed %d, skipped %d\n", reviewed, skipped)
+		}
+		if refused > 0 {
+			return alreadyReported(withErrorCode(output.ErrCodeHandoffRequired,
+				fmt.Errorf("%d issue(s) refused: no verification record", refused)))
 		}
 		return nil
 	},

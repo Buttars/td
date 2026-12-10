@@ -8,6 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/marcus/td/internal/db"
 	"github.com/marcus/td/internal/features"
+	"github.com/marcus/td/internal/hooks"
 	"github.com/marcus/td/internal/models"
 	"github.com/marcus/td/internal/reviewpolicy"
 	"github.com/marcus/td/internal/workflow"
@@ -330,6 +331,13 @@ func (m Model) confirmClose() (tea.Model, tea.Cmd) {
 
 // executeCloseWithReason performs the actual close after confirmation
 func (m Model) executeCloseWithReason() (tea.Model, tea.Cmd) {
+	issueID := m.CloseConfirmIssueID
+	wasClosed := m.issueClosed(issueID)
+	model, cmd := m.closeWithReason()
+	return m.withCloseHook(issueID, wasClosed, model, cmd)
+}
+
+func (m Model) closeWithReason() (tea.Model, tea.Cmd) {
 	if m.CloseConfirmIssueID == "" {
 		m.closeCloseConfirmModal()
 		return m, nil
@@ -447,6 +455,13 @@ func (m Model) executeCloseWithReason() (tea.Model, tea.Cmd) {
 // reviewer_session / reviewed_at fields are preserved and closed_by_session is
 // stamped to the caller.
 func (m Model) approveIssue() (tea.Model, tea.Cmd) {
+	issueID := m.taskActionIssueID()
+	wasClosed := m.issueClosed(issueID)
+	model, cmd := m.approveSelectedIssue()
+	return m.withCloseHook(issueID, wasClosed, model, cmd)
+}
+
+func (m Model) approveSelectedIssue() (tea.Model, tea.Cmd) {
 	issue := m.selectedTaskIssue()
 	if issue == nil {
 		return m, nil
@@ -813,6 +828,16 @@ func (m Model) sendToWorktree() (tea.Model, tea.Cmd) {
 		title = issue.Title
 	}
 
+	if hook := runHook(hooks.SendEnv, issueID); hook != nil {
+		return m, hook
+	}
+	// Standalone, nothing would receive the message, and the key would do
+	// nothing without saying why.
+	if !m.Embedded {
+		m.StatusMessage = "Set " + hooks.SendEnv + " to start an agent on an issue"
+		m.StatusIsError = true
+		return m, tea.Tick(2*time.Second, func(t time.Time) tea.Msg { return ClearStatusMsg{} })
+	}
 	return m, func() tea.Msg {
 		return SendTaskToWorktreeMsg{TaskID: issueID, TaskTitle: title}
 	}
@@ -1008,6 +1033,13 @@ func (m Model) executeRecordReview() (tea.Model, tea.Cmd) {
 // explicit, reason-bearing self-review acknowledgement, then closes using the
 // policy decision's audit fields.
 func (m Model) executeSelfReviewApprove() (tea.Model, tea.Cmd) {
+	issueID := m.SelfReviewConfirmIssueID
+	wasClosed := m.issueClosed(issueID)
+	model, cmd := m.selfReviewApprove()
+	return m.withCloseHook(issueID, wasClosed, model, cmd)
+}
+
+func (m Model) selfReviewApprove() (tea.Model, tea.Cmd) {
 	issueID := m.SelfReviewConfirmIssueID
 	// Read through the modal, not m.SelfReviewConfirmInput — see
 	// modal.Modal.InputValue for why the model's own field is always empty

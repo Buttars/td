@@ -392,6 +392,10 @@ func CommandHelp(cmd Command) string {
 		return "Copy issue as markdown to clipboard"
 	case CmdCopyIDToClipboard:
 		return "Copy issue ID to clipboard"
+	case CmdReviewExternal:
+		return "Run TD_REVIEW_COMMAND on the issue"
+	case CmdGoExternal:
+		return "Run TD_GO_COMMAND on the issue"
 	case CmdFormOpenEditor:
 		return "Open form field in external editor"
 	case CmdTaskActions:
@@ -498,7 +502,7 @@ func AllCommands() []Command {
 		CmdTaskActions, CmdStartIssue, CmdBlockIssue, CmdUnblockIssue, CmdRejectIssue, CmdTogglePanelZoom,
 		CmdMarkForReview, CmdApprove, CmdRecordReview, CmdDelete, CmdConfirm, CmdCancel,
 		CmdSearchConfirm, CmdSearchCancel, CmdSearchClear, CmdSearchBackspace, CmdSearchInput,
-		CmdFocusTaskSection, CmdOpenEpicTask, CmdOpenParentEpic, CmdCopyToClipboard, CmdCopyIDToClipboard,
+		CmdFocusTaskSection, CmdOpenEpicTask, CmdOpenParentEpic, CmdCopyToClipboard, CmdCopyIDToClipboard, CmdReviewExternal, CmdGoExternal,
 		CmdNewIssue, CmdEditIssue, CmdFormSubmit, CmdFormCancel, CmdFormToggleExtend, CmdFormOpenEditor,
 		CmdCloseIssue, CmdReopenIssue,
 		// Board commands

@@ -22,6 +22,44 @@ func TestHookFailureShownOutsideForms(t *testing.T) {
 	}
 }
 
+func TestHookRefusalReasonShown(t *testing.T) {
+	const reason = "ai-ws: td-1 is missing its acceptance criteria; add them with td update td-1"
+	for _, env := range []string{"TD_SEND_COMMAND", "TD_REVIEW_COMMAND", "TD_GO_COMMAND"} {
+		t.Run(env, func(t *testing.T) {
+			t.Setenv(env, `f() { echo progress; echo "`+reason+`" >&2; echo >&2; exit 1; }; f`)
+			cmd, tail := hookCommand(env, "td-1")
+			msg := hookFinished(env, tail, cmd.Run())
+
+			updated, _ := newTestModel().Update(msg)
+			got := updated.(Model)
+			if !got.StatusIsError || got.StatusMessage != reason {
+				t.Fatalf("status = %q (error=%v), want %q", got.StatusMessage, got.StatusIsError, reason)
+			}
+
+			updated, _ = got.Update(ClearStatusMsg{})
+			if got = updated.(Model); got.StatusMessage != reason {
+				t.Fatalf("timer cleared the refusal: status = %q", got.StatusMessage)
+			}
+
+			updated, _ = got.Update(tea.KeyPressMsg{Code: 'j', Text: "j"})
+			if got = updated.(Model); got.StatusMessage != "" || got.StatusIsError {
+				t.Fatalf("key press kept status %q", got.StatusMessage)
+			}
+		})
+	}
+}
+
+func TestHookSuccessSetsNoStatus(t *testing.T) {
+	t.Setenv("TD_SEND_COMMAND", "echo noise >&2; true")
+	cmd, tail := hookCommand("TD_SEND_COMMAND", "td-1")
+	msg := hookFinished("TD_SEND_COMMAND", tail, cmd.Run())
+
+	updated, _ := newTestModel().Update(msg)
+	if got := updated.(Model); got.StatusMessage != "" || got.StatusIsError || got.StatusSticky {
+		t.Fatalf("status = %q (error=%v), want none", got.StatusMessage, got.StatusIsError)
+	}
+}
+
 func TestReviewKeyInEveryIssueView(t *testing.T) {
 	km := newTestKeymap()
 	for _, ctx := range []keymap.Context{keymap.ContextMain, keymap.ContextModal, keymap.ContextBoard} {

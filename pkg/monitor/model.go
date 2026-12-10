@@ -231,6 +231,9 @@ type Model struct {
 	// Status message (temporary feedback, e.g., "Copied to clipboard")
 	StatusMessage string
 	StatusIsError bool // true for error messages, false for success
+	// StatusSticky keeps the message until the next key press, ignoring
+	// ClearStatusMsg; set for hook failures, which take longer to read.
+	StatusSticky bool
 
 	// Version checking
 	Version     string // Current version
@@ -644,6 +647,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if hookMsg, ok := msg.(HookFinishedMsg); ok {
 		return m.handleHookFinished(hookMsg)
 	}
+	if _, ok := msg.(tea.KeyPressMsg); ok && m.StatusSticky {
+		m.StatusMessage, m.StatusIsError, m.StatusSticky = "", false, false
+	}
 	if _, ok := msg.(startMonitorSyncMsg); ok {
 		return m, m.syncWaitCmd()
 	}
@@ -945,6 +951,9 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, nil
 
 	case ClearStatusMsg:
+		if m.StatusSticky {
+			return m, nil
+		}
 		m.StatusMessage = ""
 		m.StatusIsError = false
 		return m, nil

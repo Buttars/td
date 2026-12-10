@@ -1,7 +1,11 @@
 package monitor
 
 import (
+	"io"
 	"os"
+	"os/exec"
+	"strings"
+	"sync"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -9,20 +13,69 @@ import (
 )
 
 // HookFinishedMsg reports that an external hook command returned control.
+// Reason is the last line the hook wrote to stderr.
 type HookFinishedMsg struct {
-	Env string
-	Err error
+	Env    string
+	Err    error
+	Reason string
 }
 
-func runHook(env, issueID string) tea.Cmd {
+const stderrTailSize = 4096
+
+// stderrTail keeps the end of a hook's stderr, which the monitor redraws
+// over as soon as the hook exits.
+type stderrTail struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (t *stderrTail) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.buf = append(t.buf, p...)
+	if len(t.buf) > stderrTailSize {
+		t.buf = t.buf[len(t.buf)-stderrTailSize:]
+	}
+	return len(p), nil
+}
+
+func (t *stderrTail) lastLine() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	lines := strings.Split(string(t.buf), "\n")
+	for i := len(lines) - 1; i >= 0; i-- {
+		if line := strings.TrimSpace(lines[i]); line != "" {
+			return line
+		}
+	}
+	return ""
+}
+
+func hookCommand(env, issueID string) (*exec.Cmd, *stderrTail) {
 	cmd := hooks.Command(env, issueID)
 	if cmd == nil {
-		return nil
+		return nil, nil
 	}
 	// Lets the hook tell it owns the terminal until it exits.
 	cmd.Env = append(os.Environ(), "TD_MONITOR=1")
+	tail := &stderrTail{}
+	// tea.ExecProcess only fills in Stderr when it is nil, so the hook still
+	// writes to the terminal.
+	cmd.Stderr = io.MultiWriter(os.Stderr, tail)
+	return cmd, tail
+}
+
+func hookFinished(env string, tail *stderrTail, err error) HookFinishedMsg {
+	return HookFinishedMsg{Env: env, Err: err, Reason: tail.lastLine()}
+}
+
+func runHook(env, issueID string) tea.Cmd {
+	cmd, tail := hookCommand(env, issueID)
+	if cmd == nil {
+		return nil
+	}
 	return tea.ExecProcess(cmd, func(err error) tea.Msg {
-		return HookFinishedMsg{Env: env, Err: err}
+		return hookFinished(env, tail, err)
 	})
 }
 
@@ -59,9 +112,13 @@ func (m Model) runExternal(env, purpose string) (tea.Model, tea.Cmd) {
 
 func (m Model) handleHookFinished(msg HookFinishedMsg) (tea.Model, tea.Cmd) {
 	if msg.Err != nil {
-		m.StatusMessage = msg.Env + " failed: " + msg.Err.Error() + " (details: ai-ws log)"
+		if msg.Reason != "" {
+			m.StatusMessage = msg.Reason
+		} else {
+			m.StatusMessage = msg.Env + " failed: " + msg.Err.Error() + " (details: ai-ws log)"
+		}
 		m.StatusIsError = true
-		return m, tea.Batch(m.fetchData(), tea.Tick(3*time.Second, func(t time.Time) tea.Msg { return ClearStatusMsg{} }))
+		m.StatusSticky = true
 	}
 	return m, m.fetchData()
 }

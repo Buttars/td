@@ -314,6 +314,9 @@ func (m Model) handleFormUpdate(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 // handleKey processes key input using the centralized keymap registry
 func (m Model) handleKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
+	if m.StatusMenu != nil {
+		return m.handleStatusMenuKey(msg)
+	}
 	ctx := m.currentContext()
 	key := msg.String()
 	if m.TaskAction != nil {
@@ -1316,6 +1319,9 @@ func (m Model) executeCommand(cmd keymap.Command) (tea.Model, tea.Cmd) {
 
 	case keymap.CmdReopenIssue:
 		return m.reopenIssue()
+
+	case keymap.CmdChangeStatus:
+		return m.openStatusMenu()
 
 	// Search commands
 	case keymap.CmdSearchConfirm:

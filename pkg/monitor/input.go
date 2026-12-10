@@ -883,6 +883,10 @@ func (m Model) handleMouse(msg tea.MouseMsg) (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 
+	if m.StatusMenu != nil {
+		return m.handleStatusMenuMouse(msg, isLeftClick)
+	}
+
 	// Handle mouse wheel scroll in modals/overlays
 	if wheelDelta != 0 {
 		// Route scroll to help modal

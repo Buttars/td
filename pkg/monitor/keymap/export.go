@@ -66,6 +66,7 @@ var commandMetadata = map[Command]struct {
 	CmdDelete:          {"Delete", "Delete issue", 2},
 	CmdCloseIssue:      {"Close", "Close issue", 2},
 	CmdReopenIssue:     {"Reopen", "Reopen closed issue", 2},
+	CmdChangeStatus:    {"Status", "Change status or hold", 2},
 	CmdCycleSortMode:   {"Sort", "Cycle sort mode", 2},
 	CmdCycleTypeFilter: {"Type", "Cycle type filter", 2},
 

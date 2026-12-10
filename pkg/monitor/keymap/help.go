@@ -408,6 +408,8 @@ func CommandHelp(cmd Command) string {
 		return "Close the selected issue"
 	case CmdReopenIssue:
 		return "Reopen a closed issue"
+	case CmdChangeStatus:
+		return "Change the issue's status or hold"
 	case CmdOpenBoardPicker:
 		return "Open board picker to select a board"
 	case CmdSelectBoard:
@@ -504,7 +506,7 @@ func AllCommands() []Command {
 		CmdSearchConfirm, CmdSearchCancel, CmdSearchClear, CmdSearchBackspace, CmdSearchInput,
 		CmdFocusTaskSection, CmdOpenEpicTask, CmdOpenParentEpic, CmdCopyToClipboard, CmdCopyIDToClipboard, CmdReviewExternal, CmdGoExternal,
 		CmdNewIssue, CmdEditIssue, CmdFormSubmit, CmdFormCancel, CmdFormToggleExtend, CmdFormOpenEditor,
-		CmdCloseIssue, CmdReopenIssue,
+		CmdCloseIssue, CmdReopenIssue, CmdChangeStatus,
 		// Board commands
 		CmdOpenBoardPicker, CmdSelectBoard, CmdCloseBoardPicker,
 		CmdMoveIssueUp, CmdMoveIssueDown, CmdMoveIssueToTop, CmdMoveIssueToBottom,

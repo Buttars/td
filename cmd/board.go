@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/marcus/td/internal/boarddefaults"
 	"github.com/marcus/td/internal/db"
 	"github.com/marcus/td/internal/models"
 	"github.com/marcus/td/internal/output"
@@ -440,6 +441,84 @@ var boardUnpositionCmd = &cobra.Command{
 	},
 }
 
+var boardDefaultsCmd = &cobra.Command{
+	Use:   "defaults",
+	Short: "Create your default boards in this project",
+	Long: `Create the boards defined in ~/.config/td/boards.json in the current project.
+
+boards.json is a JSON array of boards:
+
+  [
+    {"name": "Mine", "query": "implementer = @me", "view_mode": "backlog"}
+  ]
+
+view_mode is optional ("swimlanes" or "backlog"). Entries with an invalid
+query or view mode are reported and skipped.
+
+td init applies these defaults to every new project. They are not re-applied
+when a project is opened, so a default board you delete stays deleted; run
+this command to bring defaults back. Boards whose name already exists
+(case-insensitive) are skipped.`,
+	Args: cobra.NoArgs,
+	RunE: func(cmd *cobra.Command, args []string) error {
+		database, err := db.Open(getBaseDir())
+		if err != nil {
+			output.Error("%v", err)
+			return err
+		}
+		defer func() { _ = database.Close() }()
+
+		sess, _ := session.GetOrCreate(database)
+		sessionID := ""
+		if sess != nil {
+			sessionID = sess.ID
+		}
+
+		res, err := boarddefaults.LoadAndApply(database, sessionID)
+		if err != nil {
+			output.Error("%v", err)
+			return err
+		}
+
+		if jsonMode(cmd) {
+			res.Created = jsonList(res.Created)
+			res.Skipped = jsonList(res.Skipped)
+			res.Invalid = jsonList(res.Invalid)
+			res.Failed = jsonList(res.Failed)
+			data, _ := json.MarshalIndent(res, "", "  ")
+			fmt.Println(string(data))
+		} else {
+			printBoardDefaults(res, true)
+		}
+		if len(res.Failed) > 0 {
+			return fmt.Errorf("%d default board(s) could not be created", len(res.Failed))
+		}
+		return nil
+	},
+}
+
+// printBoardDefaults reports an Apply result; verbose also reports skipped
+// boards and the no-op case.
+func printBoardDefaults(res boarddefaults.Result, verbose bool) {
+	for _, inv := range res.Invalid {
+		output.Warning("boards.json entry %d (%q) skipped: %s", inv.Index, inv.Name, inv.Error)
+	}
+	for _, c := range res.Created {
+		output.Success("Created board %s (%s)", c.Name, c.ID)
+	}
+	if verbose {
+		for _, s := range res.Skipped {
+			output.Info("Skipped board %s: already exists (%s)", s.Name, s.Existing)
+		}
+	}
+	for _, f := range res.Failed {
+		output.Warning("could not create default board %q: %s", f.Name, f.Error)
+	}
+	if verbose && len(res.Created)+len(res.Skipped)+len(res.Invalid)+len(res.Failed) == 0 {
+		output.Info("No default boards defined")
+	}
+}
+
 func getStatusIcon(status models.Status) string {
 	switch status {
 	case models.StatusOpen:
@@ -466,6 +545,7 @@ func init() {
 	boardCmd.AddCommand(boardEditCmd)
 	boardCmd.AddCommand(boardMoveCmd)
 	boardCmd.AddCommand(boardUnpositionCmd)
+	boardCmd.AddCommand(boardDefaultsCmd)
 
 	// Flags
 	boardCreateCmd.Flags().StringP("query", "q", "", "TDQ query for the board")

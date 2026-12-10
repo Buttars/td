@@ -95,6 +95,10 @@ func (m Model) renderView() string {
 		return m.overlayModal(base, rr)
 	}
 
+	if sm := m.StatusMenu; sm != nil {
+		return m.overlayModal(base, sm.Modal.Render(m.Width, m.Height, sm.Mouse))
+	}
+
 	// Overlay activity detail modal if open
 	if m.ActivityDetailOpen && m.ActivityDetailModal != nil && m.ActivityDetailMouseHandler != nil {
 		detail := m.ActivityDetailModal.Render(m.Width, m.Height, m.ActivityDetailMouseHandler)

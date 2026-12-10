@@ -58,13 +58,21 @@ type AuthCredentials struct {
 
 const defaultServerURL = "http://localhost:8080"
 
-// ConfigDir returns ~/.config/td, creating it if necessary.
-func ConfigDir() (string, error) {
+// ConfigDirPath returns ~/.config/td without creating it.
+func ConfigDirPath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("get home dir: %w", err)
 	}
-	dir := filepath.Join(home, ".config", "td")
+	return filepath.Join(home, ".config", "td"), nil
+}
+
+// ConfigDir returns ~/.config/td, creating it if necessary.
+func ConfigDir() (string, error) {
+	dir, err := ConfigDirPath()
+	if err != nil {
+		return "", err
+	}
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		return "", fmt.Errorf("create config dir: %w", err)
 	}

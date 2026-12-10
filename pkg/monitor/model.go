@@ -182,6 +182,9 @@ type Model struct {
 	SyncPromptNameInput *textinput.Model
 	SyncPromptCursor    int
 
+	// StatusMenu is the open status popup, nil when closed.
+	StatusMenu *statusMenu
+
 	// Board picker state
 	BoardPickerOpen         bool
 	BoardPickerCursor       int

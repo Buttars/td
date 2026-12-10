@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/marcus/td/internal/agent"
+	"github.com/marcus/td/internal/boarddefaults"
 	"github.com/marcus/td/internal/db"
 	"github.com/marcus/td/internal/output"
 	"github.com/marcus/td/internal/session"
@@ -55,11 +56,23 @@ var initCmd = &cobra.Command{
 
 		fmt.Printf("Session: %s\n", sess.ID)
 
+		applyDefaultBoardsOnInit(database, sess.ID)
+
 		// Offer to add compact td guidance to the agent file.
 		suggestAgentFileAddition(baseDir)
 
 		return nil
 	},
+}
+
+// applyDefaultBoardsOnInit never fails init: a broken boards.json only warns.
+func applyDefaultBoardsOnInit(database *db.DB, sessionID string) {
+	res, err := boarddefaults.LoadAndApply(database, sessionID)
+	if err != nil {
+		output.Warning("default boards not applied: %v", err)
+		return
+	}
+	printBoardDefaults(res, false)
 }
 
 func addToGitignore(path string) {
